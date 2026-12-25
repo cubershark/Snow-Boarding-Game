@@ -1,3 +1,4 @@
+
 import asyncio
 import pygame
 from render import Render
@@ -17,6 +18,7 @@ async def main():
     difficulties = [(2.5,0.2,0),(4,0.4,2),(6,0.5,6),(8,0.6,8)]
     current_difficulty = 0
     finger_touches = {}
+    mobile = False
     #terrain.display(heights[0],99)qwa
     # heights = terrain.generate(*difficulty)
     # game.load_terrain(heights)
@@ -25,6 +27,7 @@ async def main():
     # heights = terrain.generate(*difficulty)
     while running:
         mouse_down = False
+        finger_release = []
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
@@ -32,9 +35,11 @@ async def main():
                 mouse_down = True
             if event.type in (pygame.FINGERDOWN,pygame.FINGERMOTION):
                 finger_touches[event.finger_id] = (event.x*800,event.y*600)
+                mobile = True
             if event.type == pygame.FINGERUP:
+                finger_release.append(finger_touches[event.finger_id])
                 finger_touches.pop(event.finger_id,None)
-        print(finger_touches)
+
         if not load:
             tick = clock.tick()
         load = False
@@ -42,7 +47,7 @@ async def main():
         #print(tick / (1000/60))
         #game.tick(tick / (1000/60))
         if game.current_scene == 0:
-            game.current_scene = menu.draw(mouse_down,dt,finger_touches)
+            game.current_scene = menu.draw(mouse_down,dt,finger_touches,finger_release)
             if game.current_scene == 1:
                 load = True
                 difficulty = difficulties[current_difficulty]
@@ -55,12 +60,12 @@ async def main():
                 game.pitch = -4*difficulty[0]
                 game.camera_offset = game.offset
         elif game.current_scene == 1:
-            await game.tick(dt,mouse_down)
+            await game.tick(dt,mouse_down,finger_touches,mobile)
         elif game.current_scene == 2:
-            game.current_scene,game.player_color,game.board_color,current_difficulty,game.render_dist,game.terrain_detail,game.ExtraTrees,game.CoinRush = menu.draw2(mouse_down,dt)
+            game.current_scene,game.player_color,game.board_color,current_difficulty,game.render_dist,game.terrain_detail,game.ExtraTrees,game.CoinRush = menu.draw2(mouse_down,dt,finger_touches,finger_release)
 
         elif game.current_scene == 3:
-            game.current_scene = menu.draw3(mouse_down,game.back_ground,dt)
+            game.current_scene = menu.draw3(mouse_down,game.back_ground,dt,finger_touches,finger_release)
             if game.current_scene == 0:
                 await game.to_menu()
             if game.current_scene == 4:

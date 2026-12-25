@@ -72,26 +72,22 @@ class Menu:
     def scaleRect(self,x,y,width,height):
         return (*self.scale1(x,y),width*self.screen_multiplier,height*self.screen_multiplier)
 
-    def draw(self,mouse_down,dt,finger_touches):
+    def draw(self,mouse_down,dt,finger_touches,finger_release):
+        points = [pygame.mouse.get_pos(),*finger_touches.values()]
         clicked = 0
         self.screen.blit(self.background)
 
         pygame.draw.rect(self.screen,(0,int(200*self.n),0),self.scaleRect(140-self.w/2*self.n-5,375-self.h/2*self.n-5,self.w*self.n+10,self.h*self.n+10),border_radius=8)
         play = pygame.draw.rect(self.screen,(0,int(220*self.n),0),self.scaleRect(140-self.w/2*self.n,375-self.h/2*self.n,self.w*self.n,self.h*self.n),border_radius=8)
-        # for pos in finger_touches:
-        #     if play.collidepoint(*pos):
-        #         clicked = 1
-        #         self.target_n = 1
-        #         self.n = 1
-
-        if play.collidepoint(*pygame.mouse.get_pos()):
+        if any([play.collidepoint(*p) for p in points]):
             self.target_n = 1.15
-            if mouse_down:
-                clicked = 1
-                self.target_n = 1
-                self.n = 1
         else:
             self.target_n = 1
+        if mouse_down and play.collidepoint(points[0]) or any([play.collidepoint(*p) for p in finger_release]):
+            clicked = 1
+            self.target_n = 1
+            self.n = 1
+
         font = pygame.font.SysFont("Arial",int(40*self.target_n*self.screen_multiplier))
         text = font.render("Play",True,(255,255,255))
         text_rect = text.get_rect(center=self.scale1(160,375))
@@ -101,33 +97,35 @@ class Menu:
 
         pygame.draw.rect(self.screen,(0,int(200*self.n2),0),self.scaleRect(350-self.w2/2*self.n2-5,375-self.h2/2*self.n2-5,self.w2*self.n2+10,self.h2*self.n2+10),border_radius=8)
         customize = pygame.draw.rect(self.screen,(0,int(220*self.n2),0),self.scaleRect(350-self.w2/2*self.n2,375-self.h2/2*self.n2,self.w2*self.n2,self.h2*self.n2),border_radius=8)
-        if customize.collidepoint(*pygame.mouse.get_pos()):
+        if any([customize.collidepoint(*p) for p in points]):
             self.target_n2 = 1.15
-            if mouse_down:
-                clicked = 2
-                self.target_n2 = 1
-                self.n2 = 1
         else:
             self.target_n2 = 1
+        if mouse_down and customize.collidepoint(points[0]) or any([customize.collidepoint(*p) for p in finger_release]):
+            clicked = 2
+            self.target_n2 = 1
+            self.n2 = 1
         font = pygame.font.SysFont("Arial",int(40*self.n2))
         text = font.render("Customize",True,(255,255,255))
         text_rect = text.get_rect(center=self.scale1(350,375))
         self.screen.blit(text,text_rect)
         self.n2 += (self.target_n2 - self.n2)/5*dt
         return clicked
-    def draw2(self,mouse_down,dt):
+    def draw2(self,mouse_down,dt,finger_touches,finger_release):
+        touch = finger_touches.values()
+        points = [pygame.mouse.get_pos(),*touch]
         self.screen.fill((200,200,200))
         clicked = 2
         pygame.draw.rect(self.screen,(0,int(200*self.n),0),self.scaleRect(100-self.w/2*self.n-5,50-self.h/2*self.n-5,self.w*self.n+10,self.h*self.n+10),border_radius=8)
         Back = pygame.draw.rect(self.screen,(0,int(220*self.n),0),self.scaleRect(100-self.w/2*self.n,50-self.h/2*self.n,self.w*self.n,self.h*self.n),border_radius=8)
-        if Back.collidepoint(*pygame.mouse.get_pos()):
+        if any([Back.collidepoint(*p) for p in points]):
             self.target_n = 1.15
-            if mouse_down:
-                clicked = 0
-                self.target_n = 1
-                self.n = 1
         else:
             self.target_n = 1
+        if mouse_down and Back.collidepoint(points[0]) or any([Back.collidepoint(*p) for p in finger_release]):
+            clicked = 0
+            self.target_n = 1
+            self.n = 1
         font = pygame.font.SysFont("Arial",int(40*self.n))
         text = font.render("Back",True,(255,255,255))
         text_rect = text.get_rect(center=self.scale1(130,50))
@@ -143,7 +141,7 @@ class Menu:
         left = pygame.draw.polygon(self.screen,(150,150,150),self.scale([(175,110),(190,90),(190,130)]))
         right = pygame.draw.polygon(self.screen,(150,150,150),self.scale([(255,110),(240,90),(240,130)]))
         if mouse_down:
-            if left.collidepoint(*pygame.mouse.get_pos()):
+            if any([left.collidepoint(*p) for p in points]):
                 self.player_color = self.colors[(self.color_index - 1)%len(self.colors)]
                 self.color_index -= 1
             if right.collidepoint(*pygame.mouse.get_pos()):
@@ -234,21 +232,22 @@ class Menu:
                 self.CoinRushTarget = not self.CoinRushTarget
         self.CoinRush += (self.CoinRushTarget - self.CoinRush) / 5 * dt
         return clicked,self.player_color,self.board_color,self.difficulty_index,self.render_distance,self.terrain_details[self.graphics],self.ExtraTreesTarget,self.CoinRush
-    def draw3(self,mouse_down,background,dt):
+    def draw3(self,mouse_down,background,dt,finger_touches,finger_release):
+        points = [pygame.mouse.get_pos(),*finger_touches.values()]
         clicked = 3
         self.screen.fill((0,0,0))
         self.screen.blit(background)
         self.screen.blit(self.dark)
         pygame.draw.rect(self.screen,(200,200,200),self.scaleRect(180,50,240,350),border_radius=20)
         resume = pygame.draw.rect(self.screen,(0,int(150*self.n),200),self.scaleRect(300-80*self.n,150-25*self.n,160*self.n,50*self.n),border_radius=10)
-        if resume.collidepoint(*pygame.mouse.get_pos()):
+        if any([resume.collidepoint(*p) for p in points]):
             self.target_n = 1.15
-            if mouse_down:
-                clicked = 1
-                self.target_n = 1
-                self.n = 1
         else:
             self.target_n = 1
+        if mouse_down and resume.collidepoint(points[0]) or any([resume.collidepoint(*p) for p in finger_release]):
+            clicked = 1
+            self.target_n = 1
+            self.n = 1
         font = pygame.font.SysFont("Arial",int(35*self.n*self.screen_multiplier))
         text = font.render("Resume",True,(255,255,255))
         text_rect = text.get_rect(center=self.scale1(300,150))
@@ -256,14 +255,14 @@ class Menu:
         self.n += (self.target_n - self.n)/5*dt
 
         toMenu = pygame.draw.rect(self.screen,(0,int(150*self.n2),200),self.scaleRect(300-80*self.n2,220-25*self.n2,160*self.n2,50*self.n2),border_radius=10)
-        if toMenu.collidepoint(*pygame.mouse.get_pos()):
+        if any([toMenu.collidepoint(*p) for p in points]):
             self.target_n2 = 1.15
-            if mouse_down:
-                clicked = 0
-                self.target_n2 = 1
-                self.n2 = 1
         else:
             self.target_n2 = 1
+        if mouse_down and toMenu.collidepoint(points[0]) or any([toMenu.collidepoint(*p) for p in finger_release]):
+            clicked = 0
+            self.target_n2 = 1
+            self.n2 = 1
         font = pygame.font.SysFont("Arial",int(35*self.n2*self.screen_multiplier))
         text = font.render("Menu",True,(255,255,255))
         text_rect = text.get_rect(center=self.scale1(300,220))
@@ -271,14 +270,14 @@ class Menu:
         self.n2 += (self.target_n2 - self.n2)/5*dt
 
         restart = pygame.draw.rect(self.screen,(0,int(150*self.n3),200),self.scaleRect(300-80*self.n3,290-25*self.n3,160*self.n3,50*self.n3),border_radius=10)
-        if restart.collidepoint(*pygame.mouse.get_pos()):
+        if any([restart.collidepoint(*p) for p in points]):
             self.target_n3 = 1.15
-            if mouse_down:
-                clicked = 4
-                self.target_n3 = 1
-                self.n3 = 1
         else:
             self.target_n3 = 1
+        if mouse_down and restart.collidepoint(points[0]) or any([restart.collidepoint(*p) for p in finger_release]):
+            clicked = 4
+            self.target_n3 = 1
+            self.n3 = 1
         font = pygame.font.SysFont("Arial",int(35*self.n3*self.screen_multiplier))
         text = font.render("Restart",True,(255,255,255))
         text_rect = text.get_rect(center=self.scale1(300,290))

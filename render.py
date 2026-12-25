@@ -52,6 +52,8 @@ class Render:
         self.ExtraTrees = False
         self.CoinRush = False
         self.coins = 0
+        self.joy_stick = None
+        self.jump = False
     def particle(self,x,y,z):
         if not self.last_particle is None:
             self.particles.append((self.last_particle,(x,y-5,z)))
@@ -229,7 +231,8 @@ class Render:
     def trig(self,dir):
         rad = math.radians(dir)
         return math.sin(rad),math.cos(rad)
-    async def tick(self,dt,mouse_down):
+    async def tick(self,dt,mouse_down,finger_touches,mobile):
+        points = [pygame.mouse.get_pos(),*finger_touches.values()]
         l = 40
         rad = math.radians(self.board_dir)
 
@@ -248,29 +251,8 @@ class Render:
             if math.floor(z/self.chunk_n)-i < 0:
                 break
             to_render.append(self.chunks[math.floor(z/self.chunk_n)-i])
-        await self.render(to_render,dt,mouse_down)
+        await self.render(to_render,dt,mouse_down,finger_touches,mobile)
 
-        # self.t += 1 * dt
-        # if self.t >= 5 and self.player[1] >= self.terrain_heights[round(self.player[2])][round(self.player[0])] - self.terrain_offset-10:
-        #     self.t = 0
-        #     vx_range = self.vx * abs(math.cos(rad))
-        #     vz_range = self.vz * abs(math.sin(rad))
-        #     count = math.floor(abs(vx_range) + abs(vz_range) * 1.5)
-        #     for i in range(count):
-        #         n = random.randint(0,20)/20
-        #         pos = (self.player[0] + (self.snow_board[0]-self.player[0])*n,self.player[1] + (self.snow_board[1]-self.player[1])*n,self.player[2] + (self.snow_board[2]-self.player[2])*n)
-        #         if vx_range >= 0:
-        #             vx = random.randint(int(vx_range)*10,int(vx_range*2)*10)/10
-        #         else:
-        #             vx = -random.randint(abs(int(vx_range))*10,abs(int(vx_range*2))*10)/10
-        #         if vz_range >= 0:
-        #             vz = random.randint(int(vz_range)*10,int(vz_range*2)*10)/10
-        #         else:
-        #             vz = -random.randint(abs(int(vz_range))*10,abs(int(vz_range*2))*10)/10
-        #         vy = -random.randint(15,40) / 100
-        #         #vy = -random.randint(int(math.sqrt(abs(vx*vz))*3),int(math.sqrt(abs(vx*vz))*6))/100
-        #         if abs(vx+vz) > 2:
-        #             self.particle(*pos,-vx - self.vx,vy,-vz - self.vz)
         ground = self.player[1] >= self.terrain_heights[round(self.player[2])][round(self.player[0])]- self.terrain_offset
         ground2 = self.player[1] >= self.terrain_heights[round(self.player[2])][round(self.player[0])] - self.terrain_offset-10
         self.vy += 0.3 * dt
@@ -282,7 +264,7 @@ class Render:
         keys = pygame.key.get_pressed()
         rad1 = math.radians(self.yaw)
         rad2 = math.radians(self.yaw - 90)
-        if keys[pygame.K_SPACE] and ground:
+        if (keys[pygame.K_SPACE] or self.jump) and ground:
             self.vy -= 4
 
         if keys[pygame.K_a]:
@@ -293,6 +275,11 @@ class Render:
             self.board_dir -= 0.6*dt
         if keys[pygame.K_RIGHT]:
             self.board_dir += 0.6*dt
+        if not self.joy_stick is None:
+            if self.joy_stick[0] < 100:
+                self.board_dir -= 0.6*dt
+            else:
+                self.board_dir += 0.6*dt
         self.yaw = self.yaw_change + 180 + self.cam_yaw
         self.yaw_change += dt*(self.board_dir-self.yaw_change)/30
         self.move(math.radians(0),(-self.vz - math.cos(rad) * self.vx)*dt)
@@ -543,7 +530,8 @@ class Render:
             self.screen.blit(black)
             pygame.display.update()
             await asyncio.sleep(0)
-    async def render(self,objects,dt,mouse_down):
+    async def render(self,objects,dt,mouse_down,finger_touches,mobile):
+        touch_points = [*finger_touches.values()]
         height1 = 16
         height2 = 18
         arm_length = 8
@@ -641,7 +629,30 @@ class Render:
             self.screen.blit(counter,self.m.scale1(10,10))
             number = self.m.font2.render(str(self.coins),True,(255,255,0))
             self.screen.blit(number,self.m.scale1(100,10))
-        if mouse_down:
-            if pause.collidepoint(*pygame.mouse.get_pos()):
-                self.current_scene = 3
+        if mouse_down and pause.collidepoint(*pygame.mouse.get_pos()) or any([pause.collidepoint(*p) for p in touch_points]):
+            self.current_scene = 3
+        if mobile:
+            closest_touch = (None,99999)
+            joy_stick = self.m.scale1(100,360)
+            pygame.draw.circle(self.screen,(200,200,200),joy_stick,50)
+            for p in touch_points:
+                dist = math.hypot(joy_stick[0]-p[0],joy_stick[1]-p[1])
+                if dist < closest_touch[1]:
+                    closest_touch = (p,dist)
+            if not closest_touch[0] is None:
+                if closest_touch[1] > 70:
+                    dx = joy_stick[0] - closest_touch[0][0]
+                    dy = joy_stick[1] - closest_touch[0][1]
+                    new_touch = (joy_stick[0] - dx*70/closest_touch[1],joy_stick[1] - dy*70/closest_touch[1])
+                    self.joy_stick = new_touch
+                    pygame.draw.circle(self.screen,(240,240,240),new_touch,25)
+                else:
+                    pygame.draw.circle(self.screen,(240,240,240),closest_touch[0],25)
+            jump = pygame.draw.circle(self.screen,(200,200,200),self.m.scale1(500,360),50)
+            pygame.draw.rect(self.screen,(240,240,240),self.m.scaleRect(492,350,15,40))
+            pygame.draw.polygon(self.screen,(240,240,240),self.m.scale([(482,350),(518,350),(500,330)]))
+            if any([jump.collidepoint(*p) for p in touch_points]):
+                self.jump = True
+            else:
+                self.jump = False
 
