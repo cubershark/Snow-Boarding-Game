@@ -59,27 +59,29 @@ class Terrain:
 
 
 
-    def generate(self,slope,bumpiness,tree,CoinRush):
+    def generate(self,slope,bumpiness,tree,CoinRush,detail):
         heights = []
         trees = []
         coins = []
         self.create_gradients(151//3.75,1510//3.75)
-        for y in range(0,1500):
+        for y in range(0,1500,detail):
             row = []
-            for x in range(0,150):
+            for x in range(0,150,detail):
                 #print(y / (200 / self.size))
                 value = y * slope + self.pixel(x / (100 / self.size),y / (100 / self.size))*bumpiness
-                if random.randint(1,10000) <= tree:
-                    row.append(value)
-                    trees.append((x,y))
-
-                else:
-                    row.append(value)
-                if CoinRush:
-                    if random.randint(1,10000) <= 6:
-                        coins.append((x,y))
+                row.append(value)
 
             heights.append(row)
+
+        for y in range(0,1500):
+            for x in range(0,150):
+                if x < 147:
+                    if random.randint(1,10000) <= tree:
+                        trees.append((x,y))
+                    if CoinRush:
+                        if random.randint(1,10000) <= 6:
+                            coins.append((x,y))
+
         return heights,trees,coins
                 #print(value)
                 #pygame.draw.rect(self.screen,(value,value,value),(x * 5,y * 5,5,5))

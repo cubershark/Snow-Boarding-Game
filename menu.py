@@ -59,7 +59,7 @@ class Menu:
         self.dark.set_alpha(128)
         self.render_distance = 6
         self.graphics = 1
-        self.terrain_details = [8,6,4]
+        self.terrain_details = [10,7,4]
         self.graphic_names = ["Low","Medium","High"]
         self.ExtraTrees = 0
         self.ExtraTreesTarget = False

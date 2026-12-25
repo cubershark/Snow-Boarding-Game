@@ -114,7 +114,7 @@ class Render:
         self.coin_chunks = []
         size = self.terrain_detail
         size2 = 12
-        self.terrain_heights = [[] for i in range(len(heights) * size2)]
+        self.terrain_heights = [[] for i in range(len(heights) * size2*size)]
         map_size = 0
         chunk = []
         tree_chunk = []
@@ -126,14 +126,16 @@ class Render:
         d_alpha = 3*255/((len(heights) - 1 - size)/size)
         current_alpha = 0
         n = 0
-        for y in range(0,len(heights)-1-size,size):
+        for y in range(0,len(heights)-1):
             n += 1
             row = []
-            for x in range(0,x_count-1-size,size):
-                p1 = (x * size2,-heights[y][x],y * size2)
-                p2 = ((x + size) * size2,-heights[y][x + size],y * size2)
-                p3 = (x * size2,-heights[y + size][x],(y + size) * size2)
-                p4 = ((x + size) * size2,-heights[y + size][x + size],(y + size) * size2)
+            y2 = y*size
+            for x in range(0,x_count-1):
+                x2 = x*size
+                p1 = (x2 * size2,-heights[y][x],y2 * size2)
+                p2 = ((x2 + size) * size2,-heights[y][x + 1],y2 * size2)
+                p3 = (x2 * size2,-heights[y + 1][x],(y2 + size) * size2)
+                p4 = ((x2 + size) * size2,-heights[y + 1][x + 1],(y2 + size) * size2)
                 column1 = self.lerp(p1[1],p3[1],size2*size)
                 column2 = self.lerp(p2[1],p4[1],size2*size)
                 for i in range(size2*size):
@@ -141,13 +143,13 @@ class Render:
                     #     self.terrain_heights[y * size2 + i].append(-heights[y + i][x + j][0])
                     #print(y,y*size2*size)
                     #print(len(self.lerp(column1[i],column2[i],size2)),y * size2 + i)
-                    self.terrain_heights[y * size2 + i] += self.lerp(column1[i],column2[i],size2*size)
+                    self.terrain_heights[y2 * size2 + i] += self.lerp(column1[i],column2[i],size2*size)
                 row.append(max([-p1[1],-p2[1],-p3[1],-p4[1]]))
                 chunk.append(([p1,p4,p2],terrain_color))
                 chunk.append(([p1,p4,p3],terrain_color))
             #self.heights.append(row)
 
-            if y >= next_chunk-size*2-1:
+            if y2 >= next_chunk-size*2-1:
                 self.chunks.append(chunk)
                 self.tree_chunks.append(tree_chunk)
                 self.coin_chunks.append(coin_chunk)
@@ -168,11 +170,13 @@ class Render:
         for tree in trees:
             tree_size = random.randint(40,60)
             random_tree = self.randomTree()
-            self.chunks[math.floor(tree[1]*size2/self.chunk_n)].extend(self.transformShape(random_tree[0],tree[0] * size2,-heights[round(tree[1])][round(tree[0])] - random_tree[1] * tree_size,tree[1] * size2,tree_size))
+            # print(tree[0]*size2,tree[1]*size2,len(self.terrain_heights),len(self.terrain_heights[tree[1]*size2]))
+            self.chunks[math.floor(tree[1]*size2/self.chunk_n)].extend(self.transformShape(random_tree[0],tree[0] * size2,self.terrain_heights[round(tree[1]*size2)][round(tree[0]*size2)] - random_tree[1] * tree_size,tree[1] * size2,tree_size))
             self.tree_chunks[math.floor(tree[1]*size2/self.chunk_n)].append((tree[0]*size2,tree[1]*size2,tree_size * 0.8,tree_size * 0.8))
         coin_ids = {i:len(self.chunks[i]) for i in range(60)}
         for coin in coins:
-            new_pos = (coin[0]*size2,-heights[round(coin[1])][round(coin[0])]-15,coin[1]*size2)
+            # print(coin[0]*size2,len(self.terrain_heights[coin[1]*size2]))
+            new_pos = (coin[0]*size2,self.terrain_heights[round(coin[1]*size2)][round(coin[0]*size2)]-15,coin[1]*size2)
             chunk_n = math.floor(coin[1]*size2/self.chunk_n)
             self.chunks[chunk_n].extend([[(new_pos,(-3,(chunk_n,coin_ids[chunk_n]))),(new_pos,(-3,0))]])
             coin_ids[chunk_n] += 1
@@ -343,11 +347,14 @@ class Render:
         pygame.draw.polygon(self.screen,self.player_color,self.m.scale([(17,60 + (self.player[2]/17000*350)),(27,40 + (self.player[2]/17000*350)),(38,60 + (self.player[2]/17000*350)),((27,55 + (self.player[2]/17000*350)))]))
         if self.current_scene == 3:
             self.back_ground = self.screen.copy()
-    def circle(self,point,radius,color,coin=False):
+    def rotate_point(self,point):
         rotated = self.rotate(point[0],point[2],(self.camera[0],self.camera[2]),self.yaw_trig)
         new_point = (rotated[0],point[1],rotated[1])
         rotated = self.rotate(new_point[2],new_point[1],(self.camera[2],self.camera[1]),self.pitch_trig)
         new_point = (new_point[0],rotated[1],rotated[0])
+        return new_point
+    def circle(self,point,radius,color,coin=False):
+        new_point = self.rotate_point(point)
 
         if new_point[2] <= self.camera[2]:
             return
@@ -368,10 +375,7 @@ class Render:
             pygame.draw.circle(self.screen,color,new_point,radius)
 
     def line(self,points,color,thickness):
-        rotated = [self.rotate(p[0],p[2],(self.camera[0],self.camera[2]),self.yaw_trig) for p in points]
-        new_points = [(rotated[i][0],points[i][1],rotated[i][1]) for i in range(len(rotated))]
-        rotated = [self.rotate(p[2],p[1],(self.camera[2],self.camera[1]),self.pitch_trig) for p in new_points]
-        new_points = [(new_points[i][0],rotated[i][1],rotated[i][0]) for i in range(len(rotated))]
+        new_points = [self.rotate_point(p) for p in points]
 
         for t in new_points:
             if t[2] <= self.camera[2]:
@@ -391,10 +395,8 @@ class Render:
         #dist = math.hypot(points[0][0] - self.camera[0],points[0][2] - self.camera[2]) / 5
         dist = abs(points[0][2] - self.camera[2])//5
         new_color = tuple([0 if c - dist < 0 else 255 if c - dist > 255 else c - dist for c in color])
-        rotated = [self.rotate(p[0],p[2],(self.camera[0],self.camera[2]),self.yaw_trig) for p in points]
-        new_points = [(rotated[i][0],points[i][1],rotated[i][1]) for i in range(len(rotated))]
-        rotated = [self.rotate(p[2],p[1],(self.camera[2],self.camera[1]),self.pitch_trig) for p in new_points]
-        new_points = [(new_points[i][0],rotated[i][1],rotated[i][0]) for i in range(len(rotated))]
+        new_points = [self.rotate_point(p) for p in points]
+
 
         for t in new_points:
             if t[2] <= self.camera[2]:
@@ -530,7 +532,7 @@ class Render:
         self.coins = 0
         self.restart()
         alpha = 0
-        alpha_change = 4
+        alpha_change = 5
         black = self.m.dark.copy()
         while alpha < 255:
             tick = self.clock.tick()
@@ -549,20 +551,22 @@ class Render:
         l = 40
         color = self.player_color
         rad = math.radians(-self.board_dir)
+        sin1 = math.sin(rad)
+        cos1 = math.cos(rad)
         if self.player[1] < self.terrain_heights[round(self.player[2])][round(self.player[0])]-self.terrain_offset-20:
-            pos2 = (self.player[0] + math.sin(rad) * l,self.player[1] + self.snow_board[1],self.player[2] - math.cos(rad) * l)
+            pos2 = (self.player[0] + sin1 * l,self.player[1] + self.snow_board[1],self.player[2] - cos1 * l)
             dy = -(self.vy*2+10)/40
         else:
             try:
-                y = self.terrain_heights[round(self.player[2] - math.cos(rad) * l)][round(self.player[0] + math.sin(rad) * l)]-self.terrain_offset
+                y = self.terrain_heights[round(self.player[2] - cos1 * l)][round(self.player[0] + sin1 * l)]-self.terrain_offset
             except IndexError:
                 await self.to_menu()
                 return
-            pos2 = (self.player[0] + math.sin(rad) * l,y,self.player[2] - math.cos(rad) * l)
+            pos2 = (self.player[0] + sin1 * l,y,self.player[2] - cos1 * l)
             d = self.dist(self.player,pos2)
             l *= 40/d
             dy = (self.player[1]-y)/d
-            pos2 = (self.player[0] + math.sin(rad) * l,self.player[1] - dy*40,self.player[2] - math.cos(rad) * l)
+            pos2 = (self.player[0] + sin1 * l,self.player[1] - dy*40,self.player[2] - cos1 * l)
             self.snow_board = (pos2,pos2[1] - self.player[1])
         self.screen.fill((0,200,220))
         points = []
@@ -573,10 +577,10 @@ class Render:
         for i in range(0,180,36):
             rad2 = math.radians(-self.board_dir-90+i)
             points.append((self.player[0] - math.sin(rad2) * w,self.player[1]-5,self.player[2] + math.cos(rad2) * w))
-        center = (self.player[0] + math.sin(rad) * l/2,self.player[1] - dy*40/2 - height1,self.player[2] - math.cos(rad) * l/2)
+        center = (self.player[0] + sin1 * l/2,self.player[1] - dy*40/2 - height1,self.player[2] - cos1 * l/2)
         head = (center[0],center[1]-height2,center[2])
-        leg1 = (self.player[0] + math.sin(rad) * 2*l/3,self.player[1] - dy*4*40/5,self.player[2] - math.cos(rad) * 2*l/3)
-        leg2 = (self.player[0] + math.sin(rad) * l/3,self.player[1] - dy*40/5,self.player[2] - math.cos(rad) * l/3)
+        leg1 = (self.player[0] + sin1 * 2*l/3,self.player[1] - dy*4*40/5,self.player[2] - cos1 * 2*l/3)
+        leg2 = (self.player[0] + sin1 * l/3,self.player[1] - dy*40/5,self.player[2] - cos1 * l/3)
         r = math.radians(self.board_dir + 90)
         n = 4
         knee1 = (leg1[0] - math.sin(r)*n,leg1[1]-height1/2,leg1[2] - math.cos(r)*n)

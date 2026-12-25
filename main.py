@@ -41,9 +41,9 @@ async def main():
                 load = True
                 difficulty = difficulties[current_difficulty]
                 if game.ExtraTrees:
-                    heights = terrain.generate(difficulty[0],difficulty[1],16,game.CoinRush)
+                    heights = terrain.generate(difficulty[0],difficulty[1],16,game.CoinRush,game.terrain_detail)
                 else:
-                    heights = terrain.generate(*difficulty,game.CoinRush)
+                    heights = terrain.generate(*difficulty,game.CoinRush,game.terrain_detail)
                 await game.load_terrain(heights)
                 #game.offset = (0,-15 * slope,-200)
                 game.pitch = -4*difficulty[0]
