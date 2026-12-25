@@ -52,8 +52,8 @@ class Render:
         self.ExtraTrees = False
         self.CoinRush = False
         self.coins = 0
-        self.joy_stick = None
         self.jump = False
+        self.joy_stick = None
     def particle(self,x,y,z):
         if not self.last_particle is None:
             self.particles.append((self.last_particle,(x,y-5,z)))
@@ -631,6 +631,7 @@ class Render:
             self.screen.blit(number,self.m.scale1(100,10))
         if mouse_down and pause.collidepoint(*pygame.mouse.get_pos()) or any([pause.collidepoint(*p) for p in touch_points]):
             self.current_scene = 3
+        self.joy_stick = None
         if mobile:
             closest_touch = (None,99999)
             joy_stick = self.m.scale1(100,360)

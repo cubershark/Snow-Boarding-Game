@@ -1,4 +1,3 @@
-
 import asyncio
 import pygame
 from render import Render
@@ -81,6 +80,7 @@ async def main():
         #     tick = 0
         #tick += 1
         #sys.stdout.flush()
+
         pygame.display.update()
         #print(clock.tick())
         await asyncio.sleep(0)
