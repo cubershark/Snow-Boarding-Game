@@ -16,6 +16,7 @@ async def main():
     game = Render(screen,clock)
     difficulties = [(2.5,0.2,0),(4,0.4,2),(6,0.5,6),(8,0.6,8)]
     current_difficulty = 0
+    finger_touches = {}
     #terrain.display(heights[0],99)qwa
     # heights = terrain.generate(*difficulty)
     # game.load_terrain(heights)
@@ -29,6 +30,11 @@ async def main():
                 running = False
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 mouse_down = True
+            if event.type in (pygame.FINGERDOWN,pygame.FINGERMOTION):
+                finger_touches[event.finger_id] = (event.x*800,event.y*600)
+            if event.type == pygame.FINGERUP:
+                finger_touches.pop(event.finger_id,None)
+        print(finger_touches)
         if not load:
             tick = clock.tick()
         load = False
@@ -36,7 +42,7 @@ async def main():
         #print(tick / (1000/60))
         #game.tick(tick / (1000/60))
         if game.current_scene == 0:
-            game.current_scene = menu.draw(mouse_down,dt)
+            game.current_scene = menu.draw(mouse_down,dt,finger_touches)
             if game.current_scene == 1:
                 load = True
                 difficulty = difficulties[current_difficulty]

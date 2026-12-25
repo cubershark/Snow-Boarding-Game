@@ -72,12 +72,18 @@ class Menu:
     def scaleRect(self,x,y,width,height):
         return (*self.scale1(x,y),width*self.screen_multiplier,height*self.screen_multiplier)
 
-    def draw(self,mouse_down,dt):
+    def draw(self,mouse_down,dt,finger_touches):
         clicked = 0
         self.screen.blit(self.background)
 
         pygame.draw.rect(self.screen,(0,int(200*self.n),0),self.scaleRect(140-self.w/2*self.n-5,375-self.h/2*self.n-5,self.w*self.n+10,self.h*self.n+10),border_radius=8)
         play = pygame.draw.rect(self.screen,(0,int(220*self.n),0),self.scaleRect(140-self.w/2*self.n,375-self.h/2*self.n,self.w*self.n,self.h*self.n),border_radius=8)
+        # for pos in finger_touches:
+        #     if play.collidepoint(*pos):
+        #         clicked = 1
+        #         self.target_n = 1
+        #         self.n = 1
+
         if play.collidepoint(*pygame.mouse.get_pos()):
             self.target_n = 1.15
             if mouse_down:
