@@ -8,22 +8,17 @@ screen = pygame.display.set_mode((800,600))
 pygame.display.set_caption("Snow Boarding Game")
 clock = pygame.Clock()
 async def main():
-    #screen = pygame.Surface((width,height))
     running = True
     terrain = Terrain(screen)
     menu = Menu(screen)
-    pygame.event.set_allowed([pygame.QUIT])
+    pygame.event.set_allowed([pygame.QUIT,pygame.MOUSEBUTTONDOWN,pygame.FINGERDOWN,pygame.FINGERMOTION])
     game = Render(screen,clock)
     difficulties = [(2.5,0.2,0),(4,0.4,2),(6,0.5,6),(8,0.6,8)]
     current_difficulty = 0
     finger_touches = {}
     mobile = False
-    #terrain.display(heights[0],99)qwa
-    # heights = terrain.generate(*difficulty)
-    # game.load_terrain(heights)
     load = False
-    # difficulty = difficulties[current_difficulty]
-    # heights = terrain.generate(*difficulty)
+
     while running:
         mouse_down = False
         finger_release = []
@@ -43,8 +38,6 @@ async def main():
             tick = clock.tick()
         load = False
         dt = tick / (1000/60)
-        #print(tick / (1000/60))
-        #game.tick(tick / (1000/60))
         if game.current_scene == 0:
             game.current_scene = menu.draw(mouse_down,dt,finger_touches,finger_release)
             if game.current_scene == 1:
@@ -72,17 +65,8 @@ async def main():
                 game.restart()
                 difficulty = difficulties[current_difficulty]
                 game.pitch = -4*difficulty[0]
-        # terrain.display(heights[0],99)
-
-        #sys.stdout.write("\033[H\033[J")
-        # if tick == 1:
-        #     get_data(game.screen)
-        #     tick = 0
-        #tick += 1
-        #sys.stdout.flush()
 
         pygame.display.update()
-        #print(clock.tick())
         await asyncio.sleep(0)
     pygame.quit()
 asyncio.run(main())
