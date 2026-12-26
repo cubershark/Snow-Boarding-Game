@@ -172,7 +172,7 @@ class Render:
         for tree in trees:
             tree_size = random.randint(40,60)
             random_tree = self.randomTree()
-            # print(tree[0]*size2,tree[1]*size2,len(self.terrain_heights),len(self.terrain_heights[tree[1]*size2]))
+            #print(tree[0]*size2,tree[1]*size2,len(self.terrain_heights),len(self.terrain_heights[tree[1]*size2]))
             try:
                 self.chunks[math.floor(tree[1]*size2/self.chunk_n)].extend(self.transformShape(random_tree[0],tree[0] * size2,self.terrain_heights[round(tree[1]*size2)][round(tree[0]*size2)] - random_tree[1] * tree_size,tree[1] * size2,tree_size))
                 self.tree_chunks[math.floor(tree[1]*size2/self.chunk_n)].append((tree[0]*size2,tree[1]*size2,tree_size * 0.8,tree_size * 0.8))
@@ -180,7 +180,7 @@ class Render:
                 pass
         coin_ids = {i:len(self.chunks[i]) for i in range(60)}
         for coin in coins:
-            # print(coin[0]*size2,len(self.terrain_heights[coin[1]*size2]))
+            #print(coin[0]*size2,len(self.terrain_heights[coin[1]*size2]))
             try:
                 new_pos = (coin[0]*size2,self.terrain_heights[round(coin[1]*size2)][round(coin[0]*size2)]-15,coin[1]*size2)
                 chunk_n = math.floor(coin[1]*size2/self.chunk_n)
@@ -238,8 +238,7 @@ class Render:
         rad = math.radians(dir)
         return math.sin(rad),math.cos(rad)
     async def tick(self,dt,mouse_down,finger_touches,mobile):
-        points = [pygame.mouse.get_pos(),*finger_touches.values()]
-        l = 40
+
         rad = math.radians(self.board_dir)
 
         self.yaw_trig = self.trig(self.yaw)
@@ -271,7 +270,8 @@ class Render:
         rad1 = math.radians(self.yaw)
         rad2 = math.radians(self.yaw - 90)
         if (keys[pygame.K_SPACE] or self.jump) and ground:
-            self.vy -= 4
+            self.vy -= 4 * math.hypot(self.snow_board[0][0]-self.player[0],self.snow_board[0][2]-self.player[2])/40
+
 
         if keys[pygame.K_a]:
             self.board_dir -= 0.6*dt
@@ -316,6 +316,8 @@ class Render:
             self.board_dir = -self.board_dir
             self.vx *= -0.8
             self.player = (1668,self.player[1],self.player[2])
+        if self.player[2] >=17950:
+            self.vz = 3
         if self.collide(self.snow_board[0][0],self.snow_board[0][2]):
             self.vx *= -0.8
             self.vz *= -0.8
@@ -547,9 +549,9 @@ class Render:
         rad = math.radians(-self.board_dir)
         sin1 = math.sin(rad)
         cos1 = math.cos(rad)
-        if self.player[1] < self.terrain_heights[round(self.player[2])][round(self.player[0])]-self.terrain_offset-20:
+        if self.player[1] < self.terrain_heights[round(self.player[2])][round(self.player[0])]-self.terrain_offset:
             pos2 = (self.player[0] + sin1 * l,self.player[1] + self.snow_board[1],self.player[2] - cos1 * l)
-            dy = -(self.vy*2+10)/40
+            dy = -self.snow_board[1]/self.dist(self.player,pos2)
         else:
             try:
                 y = self.terrain_heights[round(self.player[2] - cos1 * l)][round(self.player[0] + sin1 * l)]-self.terrain_offset
@@ -562,6 +564,7 @@ class Render:
             dy = (self.player[1]-y)/d
             pos2 = (self.player[0] + sin1 * l,self.player[1] - dy*40,self.player[2] - cos1 * l)
             self.snow_board = (pos2,pos2[1] - self.player[1])
+
         self.screen.fill((0,200,220))
         points = []
         #points.append((self.player[0] + (pos2[0] - self.player[0]) * 1,self.player[1] + (pos2[1] - self.player[1]) * 1-5,self.player[2] + (pos2[2] - self.player[2]) * 1))

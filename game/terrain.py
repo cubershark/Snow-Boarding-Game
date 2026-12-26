@@ -75,7 +75,7 @@ class Terrain:
 
         for y in range(0,1500):
             for x in range(0,150):
-                if x < 147:
+                if x < 147 and not (x==75 and y>1400):
                     if random.randint(1,10000) <= tree:
                         trees.append((x,y))
                     if CoinRush:
