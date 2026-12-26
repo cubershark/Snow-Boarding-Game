@@ -173,16 +173,22 @@ class Render:
             tree_size = random.randint(40,60)
             random_tree = self.randomTree()
             # print(tree[0]*size2,tree[1]*size2,len(self.terrain_heights),len(self.terrain_heights[tree[1]*size2]))
-            self.chunks[math.floor(tree[1]*size2/self.chunk_n)].extend(self.transformShape(random_tree[0],tree[0] * size2,self.terrain_heights[round(tree[1]*size2)][round(tree[0]*size2)] - random_tree[1] * tree_size,tree[1] * size2,tree_size))
-            self.tree_chunks[math.floor(tree[1]*size2/self.chunk_n)].append((tree[0]*size2,tree[1]*size2,tree_size * 0.8,tree_size * 0.8))
+            try:
+                self.chunks[math.floor(tree[1]*size2/self.chunk_n)].extend(self.transformShape(random_tree[0],tree[0] * size2,self.terrain_heights[round(tree[1]*size2)][round(tree[0]*size2)] - random_tree[1] * tree_size,tree[1] * size2,tree_size))
+                self.tree_chunks[math.floor(tree[1]*size2/self.chunk_n)].append((tree[0]*size2,tree[1]*size2,tree_size * 0.8,tree_size * 0.8))
+            except:
+                pass
         coin_ids = {i:len(self.chunks[i]) for i in range(60)}
         for coin in coins:
             # print(coin[0]*size2,len(self.terrain_heights[coin[1]*size2]))
-            new_pos = (coin[0]*size2,self.terrain_heights[round(coin[1]*size2)][round(coin[0]*size2)]-15,coin[1]*size2)
-            chunk_n = math.floor(coin[1]*size2/self.chunk_n)
-            self.chunks[chunk_n].extend([[(new_pos,(-3,(chunk_n,coin_ids[chunk_n]))),(new_pos,(-3,0))]])
-            coin_ids[chunk_n] += 1
-            self.coin_chunks[chunk_n].append(coin)
+            try:
+                new_pos = (coin[0]*size2,self.terrain_heights[round(coin[1]*size2)][round(coin[0]*size2)]-15,coin[1]*size2)
+                chunk_n = math.floor(coin[1]*size2/self.chunk_n)
+                self.chunks[chunk_n].extend([[(new_pos,(-3,(chunk_n,coin_ids[chunk_n]))),(new_pos,(-3,0))]])
+                coin_ids[chunk_n] += 1
+                self.coin_chunks[chunk_n].append(coin)
+            except:
+                pass
     def collide(self,x,y):
         for t in self.tree_chunks[math.floor(y/self.chunk_n)]:
             if t[0] <= x <= t[0] + t[2]:
