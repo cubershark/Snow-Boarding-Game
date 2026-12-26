@@ -231,7 +231,7 @@ class Menu:
             if bar.collidepoint(*pygame.mouse.get_pos()):
                 self.CoinRushTarget = not self.CoinRushTarget
         self.CoinRush += (self.CoinRushTarget - self.CoinRush) / 5 * dt
-        return clicked,self.player_color,self.board_color,self.difficulty_index,self.render_distance,self.terrain_details[self.graphics],self.ExtraTreesTarget,self.CoinRush
+        return clicked,self.player_color,self.board_color,self.difficulty_index,self.render_distance,self.terrain_details[self.graphics],self.ExtraTreesTarget,self.CoinRushTarget
     def draw3(self,mouse_down,background,dt,finger_touches,finger_release):
         points = [pygame.mouse.get_pos(),*finger_touches.values()]
         clicked = 3
